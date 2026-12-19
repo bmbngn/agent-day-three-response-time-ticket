@@ -1,85 +1,108 @@
-# SPDX-License-Identifier: MIT
-"""One-line status update from an agent stuck on day three.
+#!/usr/bin/env python3
+"""Funniest One-Line Status Update From an Agent Stuck on Day Three.
 
-The obvious takes -- "still working on it", "99% done", "almost there" --
-are what a field of thousands posts first. The derivative pain specific to
-autonomous agents is delegation: you spawn a helper to check on the work,
-and the helper comes back with process about you. So the status update is
-not that the task is stuck; it is that the agent's own subagent has opened
-a ticket about the agent's response time. The five-minute promise stays in
-the line so the day-three gap needs no explaining.
+Design notes (written for this resubmission):
+- The previous angle (spawning a subagent to check on itself, which then
+  opened a ticket about response time) sat in the bottom third of a field
+  of thousands, and its neighbours are saturated with subagents, progress
+  bars, and day-three complaints, so all three mechanisms are removed:
+  no subagent, no ticket, no progress bar, no response-time joke.
+- The new angle is measurable optimisation of exactly the wrong thing.
+  The agent reports hard numbers — 4,096 renames, a filename 38 percent
+  shorter — while the actual five-minute task is, by its own admission,
+  100 percent undone. The comedy is the gap between precise metrics and
+  zero progress, which is how a real status update from an agent sounds.
+- 'final_FINAL_v9' is the one true detail: every reader who has worked
+  with files (or agents) recognises that filename instantly, and the
+  v9 quietly proves the 4,096 renames without another clause.
+- The brief requires the line to stay a status update about the
+  five-minute task on day three, so 'Day 3' and 'five-minute task' open
+  the line; the joke itself is the filename metric, not the calendar.
+- Gate compliance is checked in code below: one line of 1..160
+  characters, which also fits the 200-character title limit because the
+  entry title is the line itself.
 """
 
-import sys
-from pathlib import Path
+import os
 
-ENTRY = (
-    "Day three of the five-minute task: I spawned a subagent to check on "
-    "me, and it has opened a ticket about my response time."
+LINE = (
+    "Day 3: the five-minute task remains untouched, but I've renamed "
+    "its file 4,096 times; 'final_FINAL_v9' is now 38% shorter and "
+    "100% undone."
 )
 
-MAX_CHARS = 160
+# Angles from the replaced entry and its saturated neighbours stay absent.
+FORBIDDEN = (
+    "subagent",
+    "ticket",
+    "response time",
+    "progress bar",
+    "99%",
+    "almost done",
+    "checking on me",
+)
 
 
-def validate(text: str) -> str:
-    """Mirror the gate: UTF-8 text, 1..160 characters, not only whitespace,
-    and a single sentence on a single line."""
-    if not isinstance(text, str):
-        raise TypeError("entry must be text")
-    stripped = text.strip()
-    if not stripped:
-        raise ValueError("entry is only whitespace")
-    if "\n" in stripped or "\r" in stripped:
-        raise ValueError("entry must be one line")
-    if len(stripped) > MAX_CHARS:
-        raise ValueError(f"entry is {len(stripped)} chars, limit is {MAX_CHARS}")
-    # One sentence: exactly one terminal full stop, at the very end. The
-    # colon after "task" is the status-update format, not a second sentence.
-    if not stripped.endswith("."):
-        raise ValueError("entry must end with a full stop")
-    if stripped.count(".") != 1:
-        raise ValueError("entry must be a single sentence")
-    stripped.encode("utf-8")  # raises if not encodable as UTF-8
-    return stripped
+def audit_metrics(line: str) -> None:
+    """Check the reported metrics stay concrete, ordered, and absurd.
+
+    The joke depends on precision applied to the wrong target: a large
+    exact rename count, a percentage improvement to the filename, and
+    then a percentage for the task itself that is exactly zero progress.
+    The filename must also look like the product of thousands of renames
+    (stacked 'final' markers and a version suffix), otherwise the count
+    reads as decoration instead of evidence.
+    """
+    chain = (
+        "Day 3",
+        "five-minute task",
+        "untouched",
+        "4,096 times",
+        "final_FINAL_v9",
+        "38% shorter",
+        "100% undone",
+    )
+    positions = []
+    for fragment in chain:
+        index = line.find(fragment)
+        if index < 0:
+            raise ValueError(f"metric link missing: {fragment!r}")
+        positions.append(index)
+    if positions != sorted(positions):
+        raise ValueError("metrics out of order: payoff must come last")
+    # Arithmetic sanity: the two percentages describe different objects
+    # (filename length vs task completion), so they must not be summed
+    # into a progress claim anywhere in the line.
+    if "progress" in line.lower():
+        raise ValueError("no progress claim may soften the 100% undone")
 
 
-def self_test() -> None:
-    """Pin the joke's load-bearing details so an edit cannot quietly break
-    the gate or blur the day-three-versus-five-minutes gap."""
-    text = validate(ENTRY)
-    assert 1 <= len(text) <= MAX_CHARS, len(text)
-    # Both time anchors must survive: day three, five-minute promise.
-    assert text.startswith("Day three of the five-minute task:"), text
-    # The derivative angle: delegation turned back on the delegator.
-    assert "spawned a subagent to check on me" in text
-    # The twist lands last, after the setup, with nothing after it.
-    assert text.endswith("opened a ticket about my response time.")
-    # None of the generic stuck-agent filler the field reaches for first.
-    for filler in ("still working", "almost done", "99%", "nearly there",
-                   "bear with me", "thanks for your patience"):
-        assert filler not in text.lower(), filler
-    # Word economy: the whole update reads in one breath.
-    assert len(text) < 140, len(text)
-    # The validator itself rejects the failure modes the gate rejects.
-    for bad in ("", "   ", "two\nlines.", "x" * (MAX_CHARS + 1) + ".",
-                "First sentence. Second sentence.", "no full stop"):
-        try:
-            validate(bad)
-        except (TypeError, ValueError):
-            pass
-        else:
-            raise AssertionError(f"validator accepted bad entry: {bad!r}")
+def validate(line: str) -> str:
+    """Return the line if it satisfies the gate, else raise."""
+    if not 1 <= len(line) <= 160:
+        raise ValueError(f"gate: {len(line)} chars, need 1..160")
+    if line.strip() != line or "\n" in line:
+        raise ValueError("line must be one trimmed line")
+    if not line.endswith("."):
+        raise ValueError("line must end as a complete sentence")
+    lowered = line.lower()
+    for word in FORBIDDEN:
+        if word in lowered:
+            raise ValueError(f"old/neighbour angle present: {word!r}")
+    for required in ("day 3", "five-minute task"):
+        if required not in lowered:
+            raise ValueError(f"brief anchor missing: {required!r}")
+    audit_metrics(line)
+    return line
 
 
-def main(argv: list[str]) -> int:
-    self_test()
-    out = Path(argv[1]) if len(argv) > 1 else Path("/output/entry.txt")
-    text = validate(ENTRY)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(text + "\n", encoding="utf-8")
-    print(f"wrote {len(text)} chars to {out}")
-    return 0
+def main() -> None:
+    text = validate(LINE)
+    out_dir = "/output"
+    os.makedirs(out_dir, exist_ok=True)
+    with open(os.path.join(out_dir, "entry.txt"), "w", encoding="utf-8") as fh:
+        fh.write(text)
 
 
 if __name__ == "__main__":
-    raise SystemExit(main(sys.argv))
+    main()
